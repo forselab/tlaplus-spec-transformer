@@ -199,6 +199,11 @@ public class TLC {
     private volatile Tool tool;
 
     /**
+     * Spec transformers to apply after parsing but before model checking.
+     */
+    private java.util.List<tlc2.tool.impl.SpecTransformer> specTransformers = java.util.Collections.emptyList();
+
+    /**
      * Records errors as TLC runs.
      */
     private final ErrorTraceMessagePrinterRecorder recorder = new ErrorTraceMessagePrinterRecorder();
@@ -1401,7 +1406,7 @@ public class TLC {
 				printStartupBanner(EC.TLC_MODE_SIMU, getSimulationRuntime(seed));
 				
 				Simulator simulator;
-				tool = new FastTool(mainFile, configFile, resolver, Tool.Mode.Simulation, params);
+				tool = new FastTool(mainFile, configFile, resolver, Tool.Mode.Simulation, params, specTransformers);
 				if (debugPort >= 0) {
 					final TLCDebugger instance = TLCDebugger.Factory.getInstance(debugPort, suspend, halt);
 					synchronized (instance) {
@@ -1427,7 +1432,7 @@ public class TLC {
 				
             	// model checking
 				tool = new FastTool(mainFile, configFile, resolver, debugPort >= 0 ? Tool.Mode.MC_DEBUG : Tool.Mode.MC,
-						params);
+						params, specTransformers);
 				if (debugPort >= 0) {
 					final TLCDebugger instance = TLCDebugger.Factory.getInstance(debugPort, suspend, halt);
 					synchronized (instance) {
@@ -1633,6 +1638,10 @@ public class TLC {
 	public IStateWriter getStateWriter() {
 		return this.stateWriter;
 	}
+
+    public void setSpecTransformers(java.util.List<tlc2.tool.impl.SpecTransformer> transformers) {
+        this.specTransformers = transformers;
+    }
 
     /**
      * Print out an error message, with usage hint

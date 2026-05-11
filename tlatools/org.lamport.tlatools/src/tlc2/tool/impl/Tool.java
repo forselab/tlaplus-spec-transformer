@@ -185,20 +185,32 @@ public abstract class Tool
   public Tool(String specFile, String configFile, FilenameToStream resolver, Mode mode, final Map<String, Object> params) {
 	  this(new File(specFile), specFile, configFile, resolver, mode, params);
   }
-  
+
+  public Tool(String specFile, String configFile, FilenameToStream resolver, Mode mode,
+		  final Map<String, Object> params, final List<SpecTransformer> transformers) {
+	  this(specFile.contains(File.separator) ? new File(specFile) : new File(""),
+			  specFile, configFile, resolver, mode, params, transformers);
+  }
+
   private Tool(File specDir, String specFile, String configFile, FilenameToStream resolver)
   {
 	  this(specDir.isAbsolute() ? specDir.getParent() : "", specFile, configFile, resolver, new HashMap<>());
   }
-  
+
   private Tool(File specDir, String specFile, String configFile, FilenameToStream resolver, final Map<String, Object> params)
   {
 	  this(specDir.isAbsolute() ? specDir.getParent() : "", specFile, configFile, resolver, params);
   }
-  
+
   private Tool(File specDir, String specFile, String configFile, FilenameToStream resolver, Mode mode, final Map<String, Object> params)
   {
 	  this(specDir.isAbsolute() ? specDir.getParent() : "", specFile, configFile, resolver, mode, params);
+  }
+
+  private Tool(File specDir, String specFile, String configFile, FilenameToStream resolver, Mode mode,
+		  final Map<String, Object> params, final List<SpecTransformer> transformers)
+  {
+	  this(specDir.isAbsolute() ? specDir.getParent() : "", specFile, configFile, resolver, mode, params, transformers);
   }
   
   public Tool(String specDir, String specFile, String configFile, FilenameToStream resolver, final Map<String, Object> params)
@@ -208,7 +220,13 @@ public abstract class Tool
   
   public Tool(String specDir, String specFile, String configFile, FilenameToStream resolver, Mode mode, final Map<String, Object> params)
   {
-      super(specDir, specFile, configFile, resolver, mode, params);
+      this(specDir, specFile, configFile, resolver, mode, params, java.util.Collections.emptyList());
+  }
+
+  public Tool(String specDir, String specFile, String configFile, FilenameToStream resolver, Mode mode,
+		  final Map<String, Object> params, final List<SpecTransformer> transformers)
+  {
+      super(specDir, specFile, configFile, resolver, mode, params, transformers);
 
       this.toolMode = mode;
 		// set variables to the static filed in the state

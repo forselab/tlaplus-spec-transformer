@@ -61,6 +61,11 @@ public final class FastTool extends Tool {
 	public FastTool(String mainFile, String configFile, FilenameToStream resolver, Mode mode, Map<String, Object> params) {
 		super(mainFile, configFile, resolver, mode, params);
 	}
+
+	public FastTool(String mainFile, String configFile, FilenameToStream resolver, Mode mode,
+			Map<String, Object> params, java.util.List<SpecTransformer> transformers) {
+		super(mainFile, configFile, resolver, mode, params, transformers);
+	}
 	
 	public FastTool(String specDir, String specFile, String configFile, FilenameToStream fts) {
 		super(specDir, specFile, configFile, fts, new HashMap<>());

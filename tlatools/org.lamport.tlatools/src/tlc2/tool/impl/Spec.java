@@ -86,13 +86,18 @@ abstract class Spec
     // SZ Feb 20, 2009: added support to name resolver, to be able to run outside of the tool
 	public Spec(final String specDir, final String specFile, final String configFile, final FilenameToStream resolver,
 			Mode mode, final Map<String, Object> params) {
+		this(specDir, specFile, configFile, resolver, mode, params, java.util.Collections.emptyList());
+	}
+
+	public Spec(final String specDir, final String specFile, final String configFile, final FilenameToStream resolver,
+			Mode mode, final Map<String, Object> params, final java.util.List<SpecTransformer> transformers) {
         this.specDir = specDir;
         this.rootFile = specFile;
         this.defns = new Defns();
         this.tlaClass = new TLAClass("tlc2.module", resolver);
         this.processedDefs = new HashSet<OpDefNode>();
         this.resolver = resolver;
-        
+
         // SZ Mar 9, 2009: added initialization of the modelValue class
         ModelValue.init();
         this.configFile = configFile;
@@ -108,8 +113,8 @@ abstract class Spec
         } else {
         	specObj = new ParameterizedSpecObj(this, resolver, params);
         }
-        specProcessor = new SpecProcessor(getRootName(), resolver, toolId, defns, config, this, this, tlaClass, mode, specObj);
-        
+        specProcessor = new SpecProcessor(getRootName(), resolver, toolId, defns, config, this, this, tlaClass, mode, specObj, transformers);
+
         this.unprocessedDefns = specProcessor.getUnprocessedDefns();
     }
     
