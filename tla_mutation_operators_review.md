@@ -75,11 +75,6 @@ The paper also establishes a standardized naming taxonomy (AOR, ROR, COR, LVR, e
 | Always↔Eventually | `[]P` | `<>P` |
 | Persistence swap | `<>[]P` | `[]<>P` |
 | Remove temporal op | `[]P` | `P` |
-| Leads-to weaken | `P ~> Q` | `P => Q` |
-| Fairness weaken | `fair+` (strong) | `fair` (weak) |
-| Fairness removal | `fair process` | `process` (unfair) |
-| Fairness quantifier | `\A self: WF(...)` | `\E self: WF(...)` |
-| WF↔SF | `WF_vars(A)` | `SF_vars(A)` |
 
 ### 7. Sequence Operator Mutations
 
@@ -90,19 +85,6 @@ The paper also establishes a standardized naming taxonomy (AOR, ROR, COR, LVR, e
 | Concat→Append | `s \o t` | `Append(s, t)` |
 | Index off-by-one | `seq[i]` | `seq[i+1]` |
 | Length off-by-one | `Len(seq)` | `Len(seq) - 1` |
-
-### 8. PlusCal Control-Flow Mutations
-
-| Mutation | Original | Mutant |
-|---|---|---|
-| Branch swap | `IF c THEN a ELSE b` | `IF c THEN b ELSE a` |
-| Either-branch removal | `either A or B or C` | `either A or B` |
-| Await removal | `await cond; stmt;` | `stmt;` |
-| Await strengthen | `await P` | `await P /\ Q` |
-| Goto target change | `goto Label_A` | `goto Label_B` |
-| Skip replacement | `x := expr` | `skip` |
-| Loop condition | `while i <= N` | `while i < N` |
-| Label merge (atomicity) | Two labels `A:` `B:` | One label `A:` (changes concurrency granularity) |
 
 ### 9. Initialization / Assignment Mutations
 
@@ -120,7 +102,6 @@ The paper also establishes a standardized naming taxonomy (AOR, ROR, COR, LVR, e
 |---|---|---|
 | EXCEPT value | `[f EXCEPT ![k] = v]` | `[f EXCEPT ![k] = v+1]` |
 | EXCEPT key | `[f EXCEPT ![k1] = v]` | `[f EXCEPT ![k2] = v]` |
-| Merge order | `f @@ g` | `g @@ f` |
 | Domain swap | `[x \in S \|-> E]` | `[x \in T \|-> E]` |
 
 ### 11. CHOOSE / CASE Mutations
@@ -244,22 +225,14 @@ Using the paper's naming conventions where applicable, and adding TLA+-specific 
 | 8 | **BBR** | Boolean-Binary Expr Replacement | Replace `x < y`, `P /\ Q` etc. with `TRUE`/`FALSE` | BBR | **Critical** |
 | 9 | **EVR** | Expression Value Replacement | Replace expressions with defaults (`0`, `{}`, `<<>>`, `TRUE`) | EVR | **Critical** |
 | 10 | **VER** | Variable Expression Replacement | Replace variable with same-type in-scope variable | VER (novel) | **Critical** |
-| 11 | **SDL** | Statement Deletion | PlusCal: statement → `skip`; delete `either` branch; delete `if` branch body | SDL | High |
-| 12 | **CBE** | Conditional Block Extraction | `IF c THEN a ELSE b` → `a` or `b` | CBE (novel) | High |
 | 13 | **CIR** | Collection Init Replacement | `{1,2}` → `{}`, `<<1,2>>` → `<<>>` | CIR | Medium |
-| 14 | **SAR** | Argument Swapping | Swap arguments of same type | SAR (novel) | Medium |
-| 15 | **SWS** | Statement Swapping | Swap adjacent PlusCal statements | SWS (novel) | Medium |
+| 14 | **SAR** | Argument Swapping | Swap arguments of same type | SAR (novel) | Low |
 | 16 | **SOR-set** | Set Op Replacement | `\union`↔`\intersect`↔`\` | TLA+-specific | High |
 | 17 | **QOR** | Quantifier Op Replacement | `\A`↔`\E` | TLA+-specific | **Critical** |
 | 18 | **QGD** | Quantifier Guard Deletion | Remove `i # j =>` guard in `\A i,j: i#j => P` | TLA+-specific | High |
 | 19 | **TOR** | Temporal Op Replacement | `[]`↔`<>`, `<>[]`↔`[]<>` | TLA+-specific | **Critical** |
 | 20 | **TOD** | Temporal Op Deletion | `[]P` → `P`, `<>P` → `P` | TLA+-specific | **Critical** |
-| 21 | **LTR** | Leads-to Replacement | `~>` → `=>` | TLA+-specific | High |
-| 22 | **FOR** | Fairness Op Replacement | `WF`↔`SF`, `fair`↔`fair+` | TLA+-specific | **Critical** |
-| 23 | **FOD** | Fairness Op Deletion | `fair process` → `process` | TLA+-specific | **Critical** |
-| 24 | **FQR** | Fairness Quantifier Replacement | `\A self: WF(...)` → `\E self: WF(...)` | TLA+-specific | High |
-| 25 | **AWD** | Await Deletion | `await cond; stmt;` → `stmt;` | TLA+-specific (maps to SDL) | High |
-| 26 | **EBD** | Either-Branch Deletion | Remove one `or` branch from `either` | TLA+-specific (maps to SDL) | High |
+| 26 | **EBD** | Either-Branch Deletion | Remove one `or` branch from `either` | TLA+-specific (maps to SDL) | Low |
 | 27 | **SEQ** | Sequence Op Replacement | `Head`↔`Tail`, `Len(s)`→`Len(s)±1`, `seq[i]`→`seq[i±1]` | TLA+-specific | Medium |
 | 28 | **LCR** | Loop Condition Replacement | `while i <= N` → `while i < N` | Maps to ROR within loops | Medium |
 | 29 | **IVR** | Init Value Replacement | `x = 0` → `x = 1`, `x \in S` → `x = CHOOSE s \in S: TRUE` | Maps to LVR | Medium |
