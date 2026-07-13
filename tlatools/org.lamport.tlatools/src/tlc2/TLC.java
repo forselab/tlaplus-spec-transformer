@@ -389,7 +389,7 @@ public class TLC {
     
 	// false if the environment (JVM, OS, ...) makes model checking impossible.
 	// Might also result in warnings.
-	private boolean checkEnvironment() {
+	public boolean checkEnvironment() {
 		// Not a reasons to refuse startup but warn about non-ideal garbage collector.
 		// See https://twitter.com/lemmster/status/1089656514892070912 for actual
 		// performance penalty.

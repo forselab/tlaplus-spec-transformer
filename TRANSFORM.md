@@ -1,38 +1,69 @@
 # TLA+ Spec Transformer
 
-Transforms a TLA+ spec by swapping logical operators, then writes the result to a new file.
+Mutation testing infrastructure for TLA+ specifications. Enumerates operator-swap
+mutation sites in a spec, runs TLC independently on each mutant, and reports kill/survive
+rates. Also supports single-run all-sites mutation with optional file dump.
 
-All commands are run from `tlaplus/`.
+All commands are run from the repo root.
 
 ## Build
 
+Two separate invocations are required to avoid a stale jar on macOS:
+
 ```bash
 cd tlatools/org.lamport.tlatools
-ant -f customBuild.xml info compile compile-test dist
+ant -f customBuild.xml clean compile && ant -f customBuild.xml dist
 cd ../..
 ```
 
-## Transform a spec
+Output: `tlatools/org.lamport.tlatools/dist/tla2tools.jar`
 
-Swap `\/` (OR) with `/\` (AND):
+## Mutation campaign (per-site)
+
+Run TLC independently on each `\lor`↔`\land` swap site and report kill/survive rates:
+
+```bash
+java -cp tlatools/org.lamport.tlatools/dist/tla2tools.jar tlc2.tool.TransformingTLC \
+  --swap-op '\lor' '\land' --run-campaign \
+  -config input/TwoPhase.cfg input/TwoPhase
+```
+
+Add `--verbose` to see full TLC output for each site:
+
+```bash
+java -cp tlatools/org.lamport.tlatools/dist/tla2tools.jar tlc2.tool.TransformingTLC \
+  --swap-op '\lor' '\land' --run-campaign --verbose \
+  -config input/TwoPhase.cfg input/TwoPhase
+```
+
+Flags:
+- `--swap-op '\lor' '\land'` — swap every `\lor` to `\land` (reverse to go the other direction)
+- `--run-campaign` — enumerate all sites and run TLC per site; print summary at end
+- `--verbose` — print full TLC output for each site (default: suppressed)
+
+> **Shell quoting**: always use single-quoted `'\lor'` (one backslash). `'\\lor'` (two
+> backslashes) does not match any operator and produces zero sites.
+
+## All-sites single run with file output
+
+Swap all `\lor` → `\land` at once, model-check, and write the mutated spec to a file:
 
 ```bash
 mkdir -p output
 java -cp tlatools/org.lamport.tlatools/dist/tla2tools.jar tlc2.tool.TransformingTLC \
   --swap-op '\lor' '\land' \
   --dump-transformed output/TwoPhase_mutated.tla \
-  input/TwoPhase.tla
+  -config input/TwoPhase.cfg input/TwoPhase
 ```
 
-The `output/` directory must exist before running — it is not created automatically.
+- `--dump-transformed <path>` — write the text-transformed spec to a `.tla` file
+- The `output/` directory must exist before running (not created automatically)
 
-- `--swap-op '\lor' '\land'` — replace every OR with AND (swap `'\land'` and `'\lor'` to go the other direction)
-- `--dump-transformed <output>` — path to write the transformed spec
-
-## Model check a spec
+## Model check original spec
 
 ```bash
-java -cp tlatools/org.lamport.tlatools/dist/tla2tools.jar tlc2.TLC input/TwoPhase.tla
+java -cp tlatools/org.lamport.tlatools/dist/tla2tools.jar tlc2.TLC \
+  -config input/TwoPhase.cfg input/TwoPhase
 ```
 
-A `.cfg` file with the same base name must exist alongside the `.tla` file (e.g. `input/TwoPhase.cfg`).
+A `.cfg` file with the same base name must exist alongside the `.tla` file.
