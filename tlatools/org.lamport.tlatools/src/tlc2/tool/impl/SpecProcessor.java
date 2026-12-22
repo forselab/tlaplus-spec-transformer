@@ -28,6 +28,7 @@ package tlc2.tool.impl;
 import java.io.File;
 import java.io.PrintStream;
 import java.io.Serializable;
+import java.util.Collections;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.net.URL;
@@ -137,6 +138,7 @@ public class SpecProcessor implements ValueConstants, ToolGlobals {
     private final OpDefEvaluator opDefEvaluator;
     private final SymbolNodeValueLookupProvider symbolNodeValueLookupProvider;
     private final TLAClass tlaClass;
+    private final java.util.List<SpecTransformer> transformers;
 
     private OpDeclNode[] variablesNodes; // The state variables.
     private ExternalModuleTable moduleTbl; // The external modules reachable from root
@@ -181,12 +183,20 @@ public class SpecProcessor implements ValueConstants, ToolGlobals {
 	public SpecProcessor(final String rootFile, final FilenameToStream resolver, final int toolId, final Defns defns,
 			final ModelConfig config, final SymbolNodeValueLookupProvider snvlp, final OpDefEvaluator ode,
 			final TLAClass tlaClass, Mode mode, SpecObj obj) {
+		this(rootFile, resolver, toolId, defns, config, snvlp, ode, tlaClass, mode, obj, Collections.emptyList());
+	}
+
+	public SpecProcessor(final String rootFile, final FilenameToStream resolver, final int toolId, final Defns defns,
+			final ModelConfig config, final SymbolNodeValueLookupProvider snvlp, final OpDefEvaluator ode,
+			final TLAClass tlaClass, Mode mode, SpecObj obj,
+			final java.util.List<SpecTransformer> transformers) {
 		super();
 		this.rootFile = rootFile;
 		this.toolId = toolId;
 		this.defns = defns;
 		this.config = config;
 		this.tlaClass = tlaClass;
+		this.transformers = transformers;
 		this.processedDefs = new HashSet<OpDefNode>();
         this.initPredVec = new Vect<>(5);
         this.specObj = obj;
@@ -453,6 +463,16 @@ public class SpecProcessor implements ValueConstants, ToolGlobals {
         // Abort if SANY reported any elevated errors.
         if (exitCode != SanyExitCode.OK) {
             Assert.fail(EC.TLC_PARSING_FAILED);
+        }
+
+        // Apply spec transformers (e.g., operator swaps) before TLC processes the spec.
+        if (!transformers.isEmpty()) {
+            ExternalModuleTable tempTbl = specObj.getExternalModuleTable();
+            UniqueString tempRootName = UniqueString.uniqueStringOf(this.rootFile);
+            ModuleNode tempRoot = tempTbl.getModuleNode(tempRootName);
+            for (SpecTransformer transformer : transformers) {
+                transformer.transform(specObj, tempRoot);
+            }
         }
 
         // Set the rootModule:

@@ -42,3 +42,23 @@ Debug05SimTest.bin
 tlatools/org.lamport.tlatools/test-model/test.out
 .tlacache/
 .Rproj.user
+AGENTS.md
+.metals
+.vscode
+
+# Mutation-testing campaign artifacts
+results/
+*_TTrace_*.tla
+*_TTrace_*.bin
+
+# Curated evaluation summaries (raw data stays in results/)
+!evaluation/**/*.csv
+
+# Python bytecode (scripts/)
+__pycache__/
+
+# Local research notes (not published)
+/DECISIONS.md
+/EVALUATION.md
+/EVALUATION_PLAN.md
+/TODO.md
