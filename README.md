@@ -155,8 +155,10 @@ raw output under `batches/`, and the merged run under `merged/`.
 - **Setup did not finish:** read `/var/log/mt-setup.log` on the node; re-run it with
   `sudo bash /tmp/mt-setup.sh <role> <workers> <slots> <heap> <repo> <ref>` (the arguments are in the
   profile's startup command on the experiment page).
-- **deploy cannot reach a worker:** test `ssh worker1.<experiment domain> hostname` as `mt`. The worker names are
-  in `/mydata/mt/cluster.json` and can be edited (host names or IP addresses). The SSH key comes from
+- **deploy cannot reach a worker:** as `mt`, test `getent hosts worker1` (the experiment LAN entry in
+  `/etc/hosts`) and `ssh worker1 hostname`. The worker names are in `/mydata/mt/cluster.json` and can be edited
+  (short names, the experiment's full names `worker1.<experiment>.<project>.<site>.cloudlab.us`, or IP
+  addresses); remove `worker_slots` from it after editing and run `deploy` again. The SSH key comes from
   `geni-get key`; if `/home/mt/.ssh/id_rsa` is empty on a node, re-run setup there.
 - **A batch failed:** `status` prints the reason; the worker's log is in
   `runs/$RUN/batches/<spec>/<batch>/result/batch.log`, and `batch.json` lists every step with its exit code.

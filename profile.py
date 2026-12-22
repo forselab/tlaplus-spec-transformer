@@ -54,10 +54,10 @@ chown mt:mt /mydata/mt
 
 if [ "$ROLE" = master ]; then
   if [ ! -f /mydata/mt/cluster.json ]; then
-    # Fully qualified names (worker1.<experiment>.<project>.<site>.cloudlab.us) resolve via DNS.
-    DOMAIN="$(hostname -f | cut -d. -f2-)"
+    # Short names resolve to the experiment LAN via /etc/hosts (e.g. "10.10.1.2 worker1-lan
+    # worker1-0 worker1"); `hostname -f` returns the physical node, so no domain is derived.
     W=""
-    for i in $(seq 1 "$WORKERS"); do W="$W\"worker$i${DOMAIN:+.$DOMAIN}\","; done
+    for i in $(seq 1 "$WORKERS"); do W="$W\"worker$i\","; done
     cat > /mydata/mt/cluster.json <<EOF
 {"workers": [${W%,}], "root": "/mydata/mt", "slots": $SLOTS, "heap_mb": $HEAP,
  "repo": "$REPO", "ref": "$REF"}
