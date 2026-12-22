@@ -506,7 +506,11 @@ def merge_meta(paths, out):
         m["regions"] = dict(tot)
     if isinstance(m.get("oracle_freeze"), dict):
         m["oracle_freeze"]["mutants_frozen"] = sum((x.get("oracle_freeze") or {}).get("mutants_frozen", 0) for x in metas)
+        # "none" only means the batch had no shared mutant; it says nothing about the spec
+        # when other batches did freeze, so it is kept only if every batch reports it.
         statuses = sorted({(x.get("oracle_freeze") or {}).get("status", "") for x in metas})
+        if len(statuses) > 1:
+            statuses = [x for x in statuses if x != "none"]
         m["oracle_freeze"]["status"] = statuses[0] if len(statuses) == 1 else "; ".join(statuses)
     m["batches"] = len(metas)
     with open(out, "w") as f:
