@@ -23,8 +23,9 @@ cd "$TOOLS"
 # touch; ant properties given with -D override project.properties.
 PRIVATE=target/mt-class
 ant -f customBuild.xml -Dclass.dir="$PRIVATE" -Dtest.class.dir=target/mt-test-class compile
-# tla2tools.jar (plain TLC) is only built when missing.
-[[ -f dist/tla2tools.jar ]] || { ant -f customBuild.xml compile && ant -f customBuild.xml dist; }
+# tla2tools.jar (plain TLC) is only built when missing. Its `dist` target also packs test helper
+# classes from test-class/, which a fresh clone does not have; an empty directory is enough.
+[[ -f dist/tla2tools.jar ]] || { mkdir -p test-class && ant -f customBuild.xml compile && ant -f customBuild.xml dist; }
 
 JAR_BIN="${JAVA_HOME:+$JAVA_HOME/bin/}jar"
 # Write to a temporary file and rename: JVMs that are still running keep reading
