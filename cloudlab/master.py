@@ -9,7 +9,8 @@
     python3 cloudlab/master.py merge RUN_ID           # merge batches per spec, check, report
 
 Cluster description: /mydata/mt/cluster.json (written by the CloudLab profile; --cluster to
-override): {"workers": [...], "root": "/mydata/mt", "slots": 0, "heap_mb": 1024, ...}. A worker
+override): {"workers": [...], "root": "/mydata/mt", "slots": 0, "heap_mb": 1024, ...}; slots 0 means
+one TLC process per physical core (SMT siblings are not used: timeouts are wall-clock). A worker
 entry may be a host name or {"host": ..., "root": ..., "local": true, "slots": N}; local workers
 run on this machine (used for testing). Runs live in <root>/runs/<RUN_ID>/ on the master.
 
@@ -79,8 +80,8 @@ def load_cluster(path):
     c.setdefault("root", "/mydata/mt")
     c.setdefault("heap_mb", 1024)
     c.setdefault("slots", 0)
-    c["hosts"] = [Host(w, c["root"], c.get("worker_slots", {}).get(w if isinstance(w, str) else w["host"], c["slots"]))
-                  for w in c["workers"]]
+    # Configured slots (0 = one per physical core); deploy resolves them into c["worker_slots"].
+    c["hosts"] = [Host(w, c["root"], c["slots"]) for w in c["workers"]]
     return c
 
 
@@ -134,11 +135,16 @@ def cmd_deploy(a, c):
         r = h.push(REPO + "/", h.root + "/repo/", delete=True, excludes=SYNC_EXCLUDES)
         if r.returncode:
             return h, None, f"rsync failed: {r.stderr.strip()}"
-        r = h.sh("java -version 2>&1 | head -1; python3 --version; nproc")
+        # Physical cores: distinct (core, socket) pairs; SMT siblings share a core and would
+        # slow each other down, which matters because timeouts are wall-clock.
+        r = h.sh("java -version 2>&1 | head -1; python3 --version; "
+                 "P=$(lscpu -p=Core,Socket 2>/dev/null | grep -v '^#' | sort -u | wc -l | tr -d ' '); "
+                 "[ \"${P:-0}\" -gt 0 ] || P=$(sysctl -n hw.physicalcpu 2>/dev/null || nproc); echo \"$P $(nproc)\"")
         if r.returncode:
             return h, None, f"check failed: {r.stderr.strip()}"
         lines = r.stdout.strip().split("\n")
-        return h, int(lines[-1]), " | ".join(lines[:-1])
+        physical, logical = (int(x) for x in lines[-1].split())
+        return h, physical, " | ".join(lines[:-1]) + f"; {physical} physical cores, {logical} logical CPUs"
 
     worker_slots = {}
     with ThreadPoolExecutor(16) as ex:
@@ -147,7 +153,7 @@ def cmd_deploy(a, c):
                 sys.exit(f"{h.name}: {info}")
             slots = h.slots or cores
             worker_slots[h.name] = slots
-            log(f"{h.name}: {info}; {cores} cores, {slots} slots")
+            log(f"{h.name}: {info}; {slots} slots")
     c["worker_slots"] = worker_slots
     c["deployed"] = {"commit": commit, "dirty": bool(dirty), "at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
     save_cluster(a.cluster, c)

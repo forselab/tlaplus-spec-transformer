@@ -71,7 +71,7 @@ git push origin eval-2027-frozen
    | hwtype | `r6615` | node type for all nodes (Clemson, 32 cores, 192 GB; fallback `c6525-25g` at Utah). Use one type: timeouts are wall-clock |
    | image | Ubuntu 22.04 | disk image |
    | repo, ref | this repository, `transformer-develop` | what the master clones and evaluates (branch, tag or commit) |
-   | slots | 0 | TLC processes per worker; 0 = one per core |
+   | slots | 0 | TLC processes per worker; 0 = one per physical core (r6615: 32), so every TLC run has a core to itself: timeouts are wall-clock |
    | heap | 1024 | Java heap per TLC process in MB (measured need ≤ 256 MB) |
    | disk | 100 | scratch space per node at `/mydata`, GB |
 
