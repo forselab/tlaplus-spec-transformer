@@ -44,6 +44,11 @@ printf 'Host *\n  StrictHostKeyChecking no\n  UserKnownHostsFile /dev/null\n  Lo
 chown -R mt:mt /home/mt/.ssh
 chmod 600 /home/mt/.ssh/authorized_keys /home/mt/.ssh/config
 
+# The master opens one ssh connection per slot (32 per worker) at once; Ubuntu's default
+# MaxStartups 10:30:100 refuses a share of them.
+printf 'MaxStartups 100:30:200\nMaxSessions 100\n' > /etc/ssh/sshd_config.d/mt.conf
+systemctl reload ssh || service ssh reload || true
+
 mkdir -p /mydata/mt
 chown mt:mt /mydata/mt
 

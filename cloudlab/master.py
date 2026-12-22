@@ -58,20 +58,34 @@ class Host:
         self.local = bool(entry.get("local", False))
         self.slots = int(entry.get("slots", default_slots) or 0)
 
-    def sh(self, cmd, timeout=None):
-        argv = ["bash", "-c", cmd] if self.local else ["ssh", "-o", "BatchMode=yes", self.name, cmd]
-        return subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
+    # Connection failures (ssh exit 255; rsync 12/255) are retried with these pauses before a
+    # worker counts as unreachable: sshd refuses some connections when many arrive at once.
+    BACKOFF = (1, 2, 4, 8, 15)
+
+    def _call(self, argv, retry, conn_codes, timeout=None):
+        for pause in (self.BACKOFF if retry and not self.local else ()) + (None,):
+            r = subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
+            if r.returncode not in conn_codes or pause is None:
+                return r
+            time.sleep(pause)
+        return r
+
+    def sh(self, cmd, timeout=None, retry=True):
+        """Run cmd on the host. Only idempotent commands may be retried (retry=True)."""
+        argv = ["bash", "-c", cmd] if self.local else ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=20",
+                                                       self.name, cmd]
+        return self._call(argv, retry, (255,), timeout)
 
     def _remote(self, path):
         return path if self.local else f"{self.name}:{path}"
 
     def push(self, src, dst, delete=False, excludes=()):
         argv = ["rsync", "-a"] + (["--delete"] if delete else []) + [f"--exclude={e}" for e in excludes]
-        return subprocess.run(argv + [src, self._remote(dst)], capture_output=True, text=True)
+        return self._call(argv + [src, self._remote(dst)], True, (12, 255))
 
     def pull(self, src, dst):
         os.makedirs(dst, exist_ok=True)
-        return subprocess.run(["rsync", "-a", self._remote(src), dst], capture_output=True, text=True)
+        return self._call(["rsync", "-a", self._remote(src), dst], True, (12, 255))
 
 
 def load_cluster(path):
@@ -283,7 +297,7 @@ def run_one(c, h, rd, run_id, bid, spec, heap):
     local = os.path.join(rd, "batches", bid)
     q = shlex.quote
     r = h.sh(f"rm -rf {q(remote)} && mkdir -p {q(remote)}")
-    if r.returncode == 255 and not h.local:  # ssh itself failed
+    if r.returncode == 255 and not h.local:  # ssh failed even after retries
         raise HostDown(r.stderr.strip())
     if r.returncode:
         return False, f"mkdir: {r.stderr.strip()}"
@@ -292,7 +306,7 @@ def run_one(c, h, rd, run_id, bid, spec, heap):
         return False, f"push: {r.stderr.strip()}"
     cmd = (f"cd {q(h.root)}/repo && python3 cloudlab/run_batch.py --spec {q(spec)} --sites {q(remote)}/sites.csv "
            f"--out {q(remote)} --heap {heap} > {q(remote)}/batch.log 2>&1")
-    rc = h.sh(cmd).returncode
+    rc = h.sh(cmd, retry=False).returncode  # not idempotent: a lost connection fails the batch attempt
     if os.path.exists(os.path.join(local, "result")):
         shutil.rmtree(os.path.join(local, "result"))
     r = h.pull(remote + "/", os.path.join(local, "result") + "/")
@@ -326,7 +340,12 @@ def cmd_run(a, c):
         while not stop.is_set():
             bid = st.take(order)
             if bid is None:
-                return
+                # Batches running elsewhere can come back (failed attempt, unreachable worker).
+                n = st.counts()
+                if not n["pending"] and not n["running"]:
+                    return
+                time.sleep(5)
+                continue
             t0 = time.time()
             try:
                 ok, info = run_one(c, h, rd, a.run_id, bid, spec_of[bid], heap)
@@ -354,6 +373,7 @@ def cmd_run(a, c):
             t = threading.Thread(target=slot, args=(h,), daemon=True)
             t.start()
             threads.append(t)
+            time.sleep(0.05)  # stagger the first connections (320 slots start over ~16 s)
     log(f"dispatching {pending} pending batch(es) to {len(threads)} slots on {len(c['hosts'])} worker(s)")
     try:
         while any(t.is_alive() for t in threads):
