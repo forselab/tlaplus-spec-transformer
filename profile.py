@@ -12,7 +12,6 @@ Setup log: /var/log/mt-setup.log; setup is finished when /mydata/mt/.setup-done 
 """
 
 import base64
-import shlex
 
 import geni.portal as portal
 import geni.rspec.pg as pg
@@ -67,6 +66,13 @@ fi
 touch /mydata/mt/.setup-done
 """
 
+
+
+def sh_quote(s):
+    """POSIX shell quoting (CloudLab runs profiles with Python 2, which has no shlex.quote)."""
+    return "'" + str(s).replace("'", "'\"'\"'") + "'"
+
+
 pc = portal.Context()
 pc.defineParameter("workers", "Number of worker nodes (n)", portal.ParameterType.INTEGER, 4)
 pc.defineParameter("hwtype", "Node type (same for master and workers)", portal.ParameterType.NODETYPE,
@@ -109,7 +115,7 @@ for i, name in enumerate(["master"] + ["worker%d" % k for k in range(1, params.w
     bs = node.Blockstore(name + "-bs", "/mydata")
     bs.size = "%dGB" % params.disk
     role = "master" if i == 0 else "worker"
-    args = " ".join(shlex.quote(str(a)) for a in
+    args = " ".join(sh_quote(a) for a in
                     (role, params.workers, params.slots, params.heap, params.repo, params.ref))
     node.addService(pg.Execute(shell="bash", command="echo %s | base64 -d > /tmp/mt-setup.sh && "
                                                      "sudo bash /tmp/mt-setup.sh %s" % (script, args)))
