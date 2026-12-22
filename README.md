@@ -42,8 +42,8 @@ can be run on a [CloudLab](https://www.cloudlab.us) cluster of one **master** an
 The master builds the engine, copies the build to the workers, splits every spec's mutants into batches and
 dispatches them; each worker runs a batch (campaign plus follow-up analysis: timeout re-runs, survivor state
 diff with outcome projection, progress witnesses, larger-bound recheck, kill vectors) and the master collects
-the results, merges them per spec and writes the report. Files: [`cloudlab/profile.py`](./cloudlab/profile.py)
-(CloudLab profile), [`cloudlab/master.py`](./cloudlab/master.py) (driver, run on the master),
+the results, merges them per spec and writes the report. Files: [`profile.py`](./profile.py)
+(CloudLab profile; CloudLab requires it at the repository root), [`cloudlab/master.py`](./cloudlab/master.py) (driver, run on the master),
 [`cloudlab/run_batch.py`](./cloudlab/run_batch.py) (one batch, run on a worker).
 
 ### 1. Prepare the code
@@ -58,7 +58,11 @@ git push origin eval-2027-frozen
 
 ### 2. Create the experiment
 
-1. CloudLab → *Experiments* → *Create Experiment Profile*; upload `cloudlab/profile.py` (or paste it) and save.
+1. CloudLab → *Experiments* → *Create Experiment Profile* → *Git Repo*, URL
+   `https://github.com/forselab/tlaplus-spec-transformer`. CloudLab reads `profile.py` from the repository's
+   default branch, which is `master` (upstream TLA⁺, no profile): either select the `transformer-develop` branch
+   when instantiating, or make `transformer-develop` the default branch on GitHub (*Settings* → *Branches*).
+   Alternatively, create the profile by uploading `profile.py` itself.
 2. *Instantiate* the profile and set the parameters:
 
    | parameter | default | meaning |
